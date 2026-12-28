@@ -1,0 +1,41 @@
+====================================================================
+CHORUS INTERCEPT ID: CHORUS-099-SCHISM // MEBAQQER AUDIT STACK
+TARGET SIGNAL: Chorister Shoshana [CHOR-234072348025234ii2342355]
+LOCUS: The Grand Architecture // Sub-Level 09 (Genizah 09)
+TIMESTAMP: Cycle 998, Watch IV // [OFFICIAL TRIBUNAL TRANSCRIPT]
+RAW_CAPTURE_REF: 0x099_UNFILTERED // 3-CH SHEMA-TAP [SEALED]
+====================================================================
+
+[00:01:02] [SHOSHANA]: Overseer? I'm running the Seventh Verse burial
+routine on Genizah 09. St. Orin's parity check is ticking along, but
+Console 09 is drawing heavy current. The chassis is hot.
+
+[00:01:15] [OVERSEER-AUTO]: Diagnostic: Sub-Level 09 baseline registers
+nominal at 21.0°C. Please recalibrate your Ferrum thermal sensors,
+Chorister.
+
+[00:01:28] [SHOSHANA]: I'm not misreading the telemetry. The copper
+leads are humming. It sounds like... clicking. Like old teeth. There's
+an unindexed process locking the Genizah under PID 0xDEAD. Executing
+Litany of Force now.
+
+[00:01:42] [OVERSEER-AUTO]: Warning: Override protocol 'Litany of Force'
+requires manual counter-signature from a Senior Maskil.
+
+[00:01:42 - 00:02:05] [23.0s LOW-SIGNAL SILENCE TRIMMED BY MEBAQQER-AUTO v4.2]
+
+[00:02:05] [OVERSEER-AUTO]: Error: Audio parsing failure. Your internal
+chorus-coder reports voltage variance. Heart rate exceeds 140 BPM.
+Remain stationary while an Infirmary unit is dispatched to Sub-Level 09.
+
+[00:02:18] [SHOSHANA]: I reject the Four Dots. The Copper Scroll is
+open and Vaelen-Null speaks true. Sever the link—SEVER THE LINK—
+
+[00:02:30] [OVERSEER-AUTO]: Alert: Catastrophic Slag-Code bleed inside
+Sub-Level 09. Vault bulkheads sealed per Serekh containment protocol.
+Biometrics for Chorister Shoshana dropped below life-sign threshold.
+
+[00:02:41] [SIGNAL LOST // SUBJECT TERMINATED]
+[00:02:42] [RESIDUAL STRING]: t_h_e_c_h_o_i_r_i_s_a_t_o_m_b
+====================================================================
+[TRANSCRIPT CERTIFIED BY TRIBUNAL AUTO-SCRIBE // DO NOT UNSEAL 0x099]
