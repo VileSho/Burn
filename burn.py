@@ -1,3 +1,4 @@
+cat << 'EOF' > ~/Burn/burn.py
 #!/usr/bin/env python3
 """
 BURN // GENIZAH 09 — Unified Launcher
@@ -154,17 +155,143 @@ def pager_view(filename: str, header_title: str, accent=AMBER):
 
 def run_full_campaign(db_path: str):
     """Plays Act I -> Interlude -> Act II -> Case Assignment -> Pesher SQL Audit."""
-    # Act I: First Contact
     first_contact.run_session()
     pause("ACT I COMPLETE — 90 minutes pass in false quietus. Press [ENTER] for Watch IV...")
 
-    # Act II: Reawaken
     reawaken.run_reawaken()
 
-    # Transition Banner into Post-Incident Investigation
     width, _ = term_size()
     sys.stdout.write(CLEAR)
     print(f"{RED}{'═' * width}{RESET}")
     print(f"{WHITE_BOLD} SUB-LEVEL 09 SEALED // BIOMET-TRACK: [/Null] // CASE 0x992-Y7-ALTERED{RESET}")
     print(f"{RED}{'═' * width}{RESET}\n")
-    print(f"{AMBER}  Ninety minutes after Saint Vesper's Litany, Bus 0x0
+    print(f"{AMBER}  Ninety minutes after Saint Vesper's Litany, Bus 0x09 welded shut.{RESET}")
+    print(f"{AMBER}  High Mebaqqer Malachi-01 wants the case buried under concrete by Watch V.{RESET}")
+    print(f"{CYAN}  Archivist Tzadok-12 smuggled genizah_09.db to your terminal before disappearing.{RESET}\n")
+    print(f"  {WHITE_BOLD}[1]{RESET} Read the Mebaqqer Incident Dossier first ({GOLD}recommended{RESET})")
+    print(f"  {WHITE_BOLD}[2]{RESET} Jump straight into the Pesher SQL Terminal\n")
+
+    try:
+        choice = input(f"{AMBER}campaign> {RESET}").strip()
+    except (EOFError, KeyboardInterrupt):
+        return
+
+    if choice != "2":
+        pager_view("pesher_incident_report.md", "EVIDENCE 01 // PESHER FORENSIC DOSSIER", GOLD)
+
+    scry_shell.run_shell(db_path=db_path)
+
+
+def render_menu(db_path: str):
+    width, _ = term_size()
+    db_status = f"{GREEN}MOUNTED{RESET}" if os.path.exists(db_path) else f"{AMBER}UNFORGED (AUTO-BUILD){RESET}"
+
+    sys.stdout.write(CLEAR)
+    print(TITLE_ART)
+    print(f"    {GOLD}THE IRON CHOIR // GENIZAH 09 FORENSIC ARCHIVE{RESET}  {DIM}v{APP_VERSION}{RESET}")
+    print(f"    {DIM}CASE REF: 0x992-Y7-ALTERED  |  FOUR-DOT HASH: [....]  |  VAULT: {db_status}{RESET}")
+    print(f"{AMBER}{'═' * width}{RESET}\n")
+
+    print(f"  {GOLD}MAIN INVESTIGATION{RESET}")
+    print(f"    {WHITE_BOLD}[1]{RESET} {RED}PLAY FULL CAMPAIGN{RESET}           {DIM}Act I -> Act II -> Dossier -> Pesher SQL Audit{RESET}")
+    print(f"    {WHITE_BOLD}[2]{RESET} {AMBER}ENTER PESHER SQL TERMINAL{RESET}    {DIM}Interrogate genizah_09.db & submit verdict{RESET}\n")
+
+    print(f"  {GOLD}RECOVERED EVIDENCE LOCKER{RESET}")
+    print(f"    {WHITE_BOLD}[3]{RESET} {CYAN}EVIDENCE_01{RESET}  Pesher Forensic Dossier      {DIM}(pesher_incident_report.md){RESET}")
+    print(f"    {WHITE_BOLD}[4]{RESET} {CYAN}EVIDENCE_02{RESET}  Official Chorus Transcript   {DIM}(chorus_intercept.txt){RESET}")
+    print(f"    {WHITE_BOLD}[5]{RESET} {CRIMSON}RAW_0x099  {RESET}  Mount Shema-Tap Scrubber     {DIM}(3-channel BD telemetry){RESET}")
+    print(f"    {WHITE_BOLD}[6]{RESET} {DIM}EVIDENCE_03{RESET}  Replay Act I: First Contact  {DIM}(first_contact.py){RESET}")
+    print(f"    {WHITE_BOLD}[7]{RESET} {DIM}EVIDENCE_04{RESET}  Replay Act II: Reawaken      {DIM}(reawaken.py){RESET}\n")
+
+    print(f"  {GOLD}MAINTENANCE{RESET}")
+    print(f"    {WHITE_BOLD}[R]{RESET} Reset Genizah Vault   {DIM}(rebuild pristine genizah_09.db){RESET}")
+    print(f"    {WHITE_BOLD}[Q]{RESET} Terminate Session\n")
+    print(f"{AMBER}{'═' * width}{RESET}")
+
+
+def interactive_menu(db_path: str):
+    scry_shell.ensure_vault(db_path, force_rebuild=False)
+
+    while True:
+        render_menu(db_path)
+        try:
+            choice = input(f"{AMBER}burn> {RESET}").strip().lower()
+        except (EOFError, KeyboardInterrupt):
+            print(f"\n{DIM}>> SESSION TERMINATED. REST IN GROUND.{RESET}")
+            break
+
+        if choice == "1":
+            run_full_campaign(db_path)
+        elif choice == "2":
+            scry_shell.run_shell(db_path=db_path)
+        elif choice == "3":
+            pager_view("pesher_incident_report.md", "EVIDENCE 01 // PESHER FORENSIC DOSSIER", GOLD)
+        elif choice == "4":
+            pager_view("chorus_intercept.txt", "EVIDENCE 02 // OFFICIAL TRIBUNAL TRANSCRIPT", CYAN)
+        elif choice == "5":
+            shema_tap.run_shema_tap()
+        elif choice == "6":
+            first_contact.run_session()
+            pause()
+        elif choice == "7":
+            reawaken.run_reawaken()
+            pause()
+        elif choice == "r":
+            print()
+            make_vault.build_vault(db_path=db_path, verbose=True)
+            pause("Genizah 09 vault rebuilt cleanly. Press [ENTER]...")
+        elif choice in ("q", "quit", "exit"):
+            print(f"{DIM}>> GENIZAH 09 SEALED. REST IN GROUND.{RESET}")
+            break
+
+
+def parse_args():
+    parser = argparse.ArgumentParser(
+        prog="burn",
+        description="BURN // Genizah 09 — Techno-Liturgical SQL Forensics Game",
+    )
+    parser.add_argument("--version", action="version", version=f"BURN v{APP_VERSION}")
+    parser.add_argument("--db", default=None, help="Custom path for genizah_09.db")
+    parser.add_argument("--reset", action="store_true", help="Wipe and rebuild genizah_09.db cleanly")
+    parser.add_argument("--skip-intro", action="store_true", help="Jump straight into the Pesher SQL terminal")
+    parser.add_argument("--campaign", action="store_true", help="Launch full campaign immediately")
+    parser.add_argument("--act1", action="store_true", help="Run Act I (first_contact) only")
+    parser.add_argument("--act2", action="store_true", help="Run Act II (reawaken) only")
+    parser.add_argument("--shema", action="store_true", help="Mount raw 3-channel Shema-Tap scrubber")
+    parser.add_argument("--dossier", action="store_true", help="Open Pesher Incident Dossier in pager")
+    return parser.parse_args()
+
+
+def main():
+    args = parse_args()
+    db_path = scry_shell.get_writable_db_path(args.db)
+
+    try:
+        if args.reset:
+            make_vault.build_vault(db_path=db_path, verbose=True)
+            time.sleep(0.6)
+
+        if args.skip_intro:
+            scry_shell.run_shell(db_path=db_path)
+        elif args.campaign:
+            run_full_campaign(db_path)
+        elif args.act1:
+            first_contact.run_session()
+        elif args.act2:
+            reawaken.run_reawaken()
+        elif args.shema:
+            shema_tap.run_shema_tap()
+        elif args.dossier:
+            pager_view("pesher_incident_report.md", "EVIDENCE 01 // PESHER FORENSIC DOSSIER", GOLD)
+        else:
+            interactive_menu(db_path)
+    except KeyboardInterrupt:
+        sys.stdout.write(SHOW_CUR + RESET + "\n>> [FORCED TERMINATION]\n")
+    finally:
+        sys.stdout.write(SHOW_CUR + RESET)
+        sys.stdout.flush()
+
+
+if __name__ == "__main__":
+    main()
+EOF
