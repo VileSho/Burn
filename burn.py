@@ -9,6 +9,8 @@ import os
 import sys
 import time
 import shutil
+import select
+import textwrap
 import argparse
 
 # Enable ANSI escape sequences on Windows terminals (.exe compatibility)
@@ -32,6 +34,7 @@ APP_VERSION = "1.0.0"
 AMBER = "\033[38;5;214m"
 GOLD = "\033[38;5;220m"
 CYAN = "\033[38;5;45m"
+MAGENTA = "\033[38;5;201m"
 GREEN = "\033[38;5;78m"
 WHITE_BOLD = "\033[1;37m"
 RED = "\033[38;5;196m"
@@ -42,6 +45,60 @@ INVERT = "\033[7m"
 RESET = "\033[0m"
 CLEAR = "\033[2J\033[H"
 SHOW_CUR = "\033[?25h"
+
+
+def clear_screen():
+    sys.stdout.write(CLEAR)
+    sys.stdout.flush()
+
+
+def tzavoa_splash(duration: float = 1.6):
+    """Monospace Tzavoa Studios boot splash (hyena + tarot + neon-chassis inspo)."""
+    clear_screen()
+    cols = shutil.get_terminal_size((100, 30)).columns
+    border_w = max(56, min(cols - 4, 88))
+
+    hyena_art = [
+        "                  .-'''-.                  ",
+        "                 /  . .  \\                 ",
+        "       _...---..|  (o) (o) |  ..---..._   ",
+        "   .-''  .:.:.  |   \\___/  |  .:.:.:.  ''-.",
+        " .'  .:.:.:.:.:.:\\  /  ^  \\  /.:.:.:.:.:.:.",
+        "/  .:.:.  .-'''-. \\/  /|  \\/ .-'''-.  .:.:.",
+        "|  .:.:  /  *  * \\   / | \\   /  *  *  \\  .:|",
+        "|  .:.: |   *  *  |  | | |  |  *  *   |  .:|",
+        " \\  .:.  \\  *  *  /  | | |  \\  *  *  /  .:/",
+        "  '-.  .: '-...-'   /_| |_\\   '-...-'  .-'",
+        "     ''--.._________/     \\_________..--'' ",
+        "           |  |  |               |  |  |   ",
+        "           |__|__|               |__|__|   ",
+    ]
+
+    print(f"{MAGENTA}{'=' * border_w}{RESET}")
+    print(f"{CYAN}[ARCANA // WANDS-01]{RESET}  {DIM}CHASSIS: NEON-ON-COPPER  |  VAULT: TZAVOA{RESET}")
+    print(f"{MAGENTA}{'=' * border_w}{RESET}\n")
+
+    for line in hyena_art:
+        colored = (
+            line.replace("(o)", f"{AMBER}(o){CYAN}")
+            .replace("*", f"{MAGENTA}*{CYAN}")
+        )
+        print(f"{CYAN}{colored.center(border_w)}{RESET}")
+
+    print()
+    print(f"{AMBER}{'T Z A V O A   S T U D I O S'.center(border_w)}{RESET}")
+    print(f"{DIM}{'PAINTED IN THE VAULT // FORENSIC & TERMINAL SYSTEMS'.center(border_w)}{RESET}")
+    print(f"{MAGENTA}{'=' * border_w}{RESET}")
+    print(f"{DIM}Press Enter to skip...{RESET}", end="", flush=True)
+
+    # Non-blocking wait so automated or fast QA runs don't hang
+    try:
+        rlist, _, _ = select.select([sys.stdin], [], [], duration)
+        if rlist:
+            sys.stdin.readline()
+    except Exception:
+        time.sleep(duration)
+
 
 TITLE_ART = f"""{RED}
     ██████╗ ██╗   ██╗██████╗ ███╗   ██╗
@@ -60,10 +117,10 @@ def term_size():
 def resolve_asset(filename: str):
     """
     Locates static lore files across all runtime modes:
-      1. PyInstaller bundle (_MEIPASS)
-      2. Script directory (local dev / editable install)
-      3. Linux .deb shared asset directory (/usr/share/burn)
-      4. Current working directory
+1. PyInstaller bundle (_MEIPASS)
+2. Script directory (local dev / editable install)
+3. Linux .deb shared asset directory (/usr/share/burn)
+4. Current working directory
     """
     candidates = []
     meipass = getattr(sys, "_MEIPASS", None)
@@ -99,12 +156,23 @@ def pager_view(filename: str, header_title: str, accent=AMBER):
         return
 
     with open(path, "r", encoding="utf-8", errors="replace") as f:
-        lines = f.read().splitlines()
+        raw_lines = f.read().splitlines()
 
+    wrap_lines = False
     offset = 0
     while True:
         width, height = term_size()
         page_size = max(10, height - 7)
+
+        if wrap_lines:
+            lines = []
+            for line in raw_lines:
+                lines.extend(
+                    textwrap.wrap(line, width=width, replace_whitespace=False) or [""]
+                )
+        else:
+            lines = raw_lines
+
         total_lines = len(lines)
         max_offset = max(0, total_lines - page_size)
         offset = max(0, min(offset, max_offset))
@@ -112,27 +180,30 @@ def pager_view(filename: str, header_title: str, accent=AMBER):
         sys.stdout.write(CLEAR)
         print(f"{accent}{'═' * width}{RESET}")
         pct = 100 if max_offset == 0 else int((offset / max_offset) * 100)
+        wrap_state = "ON" if wrap_lines else "OFF"
         print(
             f"{WHITE_BOLD} {header_title}{RESET}  "
-            f"{DIM}[{filename} | Lines {offset + 1}-{min(total_lines, offset + page_size)}/{total_lines} | {pct:3d}%]{RESET}"
+            f"{DIM}[{filename} | Lines {offset + 1}-{min(total_lines, offset + page_size)}/{total_lines} | {pct:3d}% | wrap:{wrap_state}]{RESET}"
         )
         print(f"{accent}{'═' * width}{RESET}")
 
         for line in lines[offset : offset + page_size]:
-            if line.startswith("#"):
-                print(f"{GOLD}{line}{RESET}")
-            elif line.startswith(">"):
-                print(f"{CYAN}{line}{RESET}")
-            elif any(k in line for k in ("SLAG-CODE", "VAELEN-NULL", "VAULT_61", "REDACTED", "TERMINATED")):
-                print(f"{RED}{line}{RESET}")
+            rendered = line if wrap_lines else line[:width]
+            if rendered.startswith("#"):
+                print(f"{GOLD}{rendered}{RESET}")
+            elif rendered.startswith(">"):
+                print(f"{CYAN}{rendered}{RESET}")
+            elif any(k in rendered for k in ("SLAG-CODE", "VAELEN-NULL", "VAULT_61", "REDACTED", "TERMINATED")):
+                print(f"{RED}{rendered}{RESET}")
             else:
-                print(line)
+                print(rendered)
 
         print(f"{DIM}{'─' * width}{RESET}")
         print(
             f" {DIM}PAGER:{RESET} [{WHITE_BOLD}ENTER/n{RESET}] Next  "
             f"[{WHITE_BOLD}p{RESET}] Prev  [{WHITE_BOLD}t{RESET}] Top  "
-            f"[{WHITE_BOLD}e{RESET}] End  [{WHITE_BOLD}q{RESET}] Return to Menu"
+            f"[{WHITE_BOLD}e{RESET}] End  [{WHITE_BOLD}w{RESET}] Wrap:{wrap_state}  "
+            f"[{WHITE_BOLD}q{RESET}] Return to Menu"
         )
         try:
             cmd = input(f"{accent}view> {RESET}").strip().lower()
@@ -141,6 +212,9 @@ def pager_view(filename: str, header_title: str, accent=AMBER):
 
         if cmd in ("q", "quit", "exit"):
             break
+        elif cmd == "w":
+            wrap_lines = not wrap_lines
+            offset = 0
         elif cmd in ("", "n", "next", "d", "down"):
             if offset >= max_offset:
                 break
@@ -274,6 +348,7 @@ def main():
         if args.skip_intro:
             scry_shell.run_shell(db_path=db_path)
         elif args.campaign:
+            tzavoa_splash()
             run_full_campaign(db_path)
         elif args.act1:
             first_contact.run_session()
@@ -284,6 +359,7 @@ def main():
         elif args.dossier:
             pager_view("pesher_incident_report.md", "EVIDENCE 01 // PESHER FORENSIC DOSSIER", GOLD)
         else:
+            tzavoa_splash()
             interactive_menu(db_path)
     except KeyboardInterrupt:
         sys.stdout.write(SHOW_CUR + RESET + "\n>> [FORCED TERMINATION]\n")
